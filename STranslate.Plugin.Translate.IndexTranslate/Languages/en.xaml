@@ -1,0 +1,60 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Url">API URL</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Url_Description" xml:space="preserve">Leave blank to use the free official public endpoint https://index-translate.bilibili.com/v1&#x0a;Paths not ending with /chat/completions are completed automatically; append # to force the exact URL.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey">API Key</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey_Description" xml:space="preserve">Not required for the free official public endpoint.&#x0a;Fill in only when using a self-hosted server or an authenticated custom gateway.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey_Placeholder">Optional, leave blank for official public API</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Model">Model</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Model_Description" xml:space="preserve">Supports general translation (Index-Translate), long documents (Index-Nailong), and dubbing syllable control (Index-Homura).&#x0a;Type a custom model ID or click Fetch Models to pull available text models.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels">Fetch Models</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_ToolTip">Fetch available text translation models from the endpoint (audio-only models are filtered out)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_Added">Added {0} model(s)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_UpToDate">No new models</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_Failed">Fetch failed</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Header">Prompt</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Description">Select or edit prompt templates used for translation</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Placeholder">Select prompt template</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_EditPrompt_ToolTip">Edit prompts</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_EditPrompt_Content">Edit</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ModelParams">Model Parameters</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ModelParams_Description">Thinking mode, temperature, Max Tokens, and other generation parameters</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Thinking">Thinking Mode</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Thinking_Description" xml:space="preserve">Disabled by default for faster direct output.&#x0a;When enabled, the model reasons before translating (think tags are hidden automatically).</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Temperature">Temperature</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Temperature_Description">Controls output randomness; lower values yield more deterministic translations (recommended: 0.0)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MaxTokens">Max Tokens</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MaxTokens_Description" xml:space="preserve">Limits the maximum tokens generated per request when enabled.&#x0a;Disabled by default (server-decided); keep off when translating long documents.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_TargetSyllables">Target Syllables</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_TargetSyllables_Description" xml:space="preserve">Only active for Index-Homura models; disabled by default.&#x0a;Constrains translated output to the specified syllable count for dubbing lip-sync.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms">Glossary</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Description" xml:space="preserve">Enforce fixed translations for proper nouns; automatically applied only when matched in source text.&#x0a;Leave target empty or identical to source to keep the term untranslated.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Export">Export Glossary</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Import">Import Glossary</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Clear">Clear Glossary</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Source">Source Term</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Target">Target Term (empty = keep original)</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Add">Add Term</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Delete">Delete Term</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support">Support</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support_Description">Visit the official Index-Translate website for model overview and documentation</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_NoTextOutput">The API returned no text content.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length">Output reached the maximum length limit and may be incomplete. Increase or disable Max Tokens in Model Parameters.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter">Output was filtered by the safety policy and no translation was returned.</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_412">Request was rejected by server security policy (HTTP 412).</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_429">Rate limit exceeded on the endpoint (HTTP 429). Please retry later.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_Auth">Authentication failed (HTTP 401/403). Please check your API key.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_404">Endpoint or model not found (HTTP 404). Please verify the URL and model name.</sys:String>
+
+</ResourceDictionary>

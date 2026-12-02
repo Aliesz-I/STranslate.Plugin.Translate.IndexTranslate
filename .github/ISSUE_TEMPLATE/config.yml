@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: STranslate Main Repository
+    url: https://github.com/STranslate/STranslate
+    about: Issues related to STranslate host application itself
+  - name: Index-Translate Official Website
+    url: https://index-translate.bilibili.com/site/home.html
+    about: Official Bilibili Index-Translate model documentation and service status

@@ -1,0 +1,60 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Url">接口</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Url_Description" xml:space="preserve">留空则使用官方免费公网地址 https://index-translate.bilibili.com/v1&#x0a;不以 /chat/completions 结尾时自动补全，以 # 结尾则强制原样使用</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey">密钥</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey_Description" xml:space="preserve">官方免费公网接口无需填写&#x0a;仅在连接本地部署或需鉴权的自定义网关时填写</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ApiKey_Placeholder">可选，官方免费接口留空即可</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Model">请选择模型</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Model_Description" xml:space="preserve">支持日常翻译（Index-Translate）、超长文档（Index-Nailong）与配音控长（Index-Homura）&#x0a;可手动输入模型名，或点击右侧按钮自动拉取可用文本模型</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels">获取模型</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_ToolTip">从接口获取可用文本翻译模型并添加到列表（自动过滤纯语音模型）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_Added">已添加 {0} 个模型</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_UpToDate">没有新模型</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FetchModels_Failed">获取失败</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Header">提示词配置</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Description">选择或编辑翻译使用的提示词模板</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Prompt_Placeholder">选择提示词模板</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_EditPrompt_ToolTip">编辑提示词</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_EditPrompt_Content">编辑</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ModelParams">模型参数</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_ModelParams_Description">思考模式、温度、Max Tokens 等生成参数</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Thinking">思考模式</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Thinking_Description" xml:space="preserve">默认关闭，直接输出译文速度更快&#x0a;开启后模型先进行推理再作答（思考过程标签将自动隐藏）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Temperature">温度控制</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Temperature_Description">控制模型输出的随机性，数值越低译文越稳定（官方推荐 0.0）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MaxTokens">Max Tokens</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MaxTokens_Description" xml:space="preserve">开启后限制单次生成的最大 Token 数&#x0a;默认关闭由服务端自动决定（使用长文模型时建议保持关闭）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_TargetSyllables">目标音节数</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_TargetSyllables_Description" xml:space="preserve">仅选中 Index-Homura 系列模型时生效，默认关闭&#x0a;开启后约束译文严格匹配指定音节数，适合视频配音对口型</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms">术语表</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Description" xml:space="preserve">指定专有名词的固定译法，仅在原文命中时自动生效&#x0a;目标术语留空或与原文相同，表示强制保留原文不翻译</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Export">导出术语表</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Import">导入术语表</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Terms_Clear">清理术语表</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Source">原始术语</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Target">目标术语（留空=保留原文）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Add">添加术语</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Term_Delete">删除术语</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support">支持</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support_Description">查看 Index-Translate 官方网站、模型介绍与使用文档</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_NoTextOutput">接口未返回任何文本内容</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length">输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter">输出内容触发安全过滤，未返回译文</sys:String>
+
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_412">请求被服务端安全策略拦截（HTTP 412）</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_429">请求过于频繁或公共接口限流（HTTP 429），请稍后重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_Auth">鉴权失败（HTTP 401/403），请检查 API 密钥</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_404">接口地址或模型不存在（HTTP 404），请检查接口与模型名</sys:String>
+
+</ResourceDictionary>
