@@ -213,7 +213,9 @@ public class Main : LlmTranslatePluginBase
         };
 
         var sb = new StringBuilder();
-        var thinkFilter = new ThinkTagFilter();
+        var effectiveThinking = Settings.Thinking && !isValidation;
+        var thinkFilter = new ThinkTagFilter(allowStrayCloseTag: effectiveThinking);
+        var sawDone = false;
         string? finishReason = null;
 
         await foreach (var line in Context.HttpService.StreamPostAsyncEnumerable(
@@ -226,10 +228,24 @@ public class Main : LlmTranslatePluginBase
 
             var streamEvent = IndexTranslateProtocol.ParseStreamLine(
                 line,
-                payload => Context.Logger.LogDebug("Skipped unparsable Index-Translate stream line: {Line}", payload));
+                payload => Context.Logger.LogWarning("Malformed Index-Translate stream line: {Line}", payload));
+
+            if (streamEvent.IsMalformed)
+            {
+                throw new IndexTranslateIncompleteStreamException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_MalformedStream",
+                        "流式响应数据损坏，译文可能不完整，请重试"));
+            }
 
             if (!string.IsNullOrWhiteSpace(streamEvent.ErrorMessage))
                 throw new InvalidOperationException(streamEvent.ErrorMessage);
+
+            if (streamEvent.IsDone)
+            {
+                sawDone = true;
+                break;
+            }
 
             if (streamEvent.FinishReason is not null)
                 finishReason = streamEvent.FinishReason;
@@ -252,32 +268,77 @@ public class Main : LlmTranslatePluginBase
             onTextUpdated?.Invoke(sb.ToString());
         }
 
-        if (sb.Length == 0)
+        var completion = IndexTranslateProtocol.EvaluateStreamCompletion(
+            hasVisibleText: sb.Length > 0,
+            sawDone,
+            finishReason,
+            hasUnclosedThink: thinkFilter.IsInThink);
+
+        switch (completion)
         {
-            if (string.Equals(finishReason, IndexTranslateProtocol.FinishContentFilter, StringComparison.OrdinalIgnoreCase))
-            {
+            case StreamCompletionKind.Success:
+                return sb.ToString();
+
+            case StreamCompletionKind.TruncatedLength:
+                if (!isValidation)
+                {
+                    Context.Logger.LogWarning("Index-Translate output truncated due to finish_reason=length");
+                    var tip = GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length",
+                        "输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。");
+                    sb.Append("\n\n[");
+                    sb.Append(tip);
+                    sb.Append(']');
+                    onTextUpdated?.Invoke(sb.ToString());
+                }
+                return sb.ToString();
+
+            case StreamCompletionKind.IncompleteStream:
+                Context.Logger.LogWarning("Index-Translate stream ended without finish_reason or [DONE]");
+                throw new IndexTranslateIncompleteStreamException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_IncompleteStream",
+                        "流式响应提前中断，译文可能不完整，请重试"));
+
+            case StreamCompletionKind.ContentFilterEmpty:
                 throw new InvalidOperationException(
-                    GetLocalized("STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter", "输出内容触发安全过滤，未返回译文"));
-            }
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter",
+                        "输出内容触发安全过滤，未返回译文"));
 
-            throw new InvalidOperationException(
-                GetLocalized("STranslate_Plugin_Translate_IndexTranslate_NoTextOutput", "接口未返回任何文本内容"));
+            case StreamCompletionKind.ContentFilterPartial:
+                Context.Logger.LogWarning("Index-Translate output interrupted by finish_reason=content_filter after partial text");
+                throw new InvalidOperationException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilterPartial",
+                        "输出内容触发安全过滤，译文已中断且不完整"));
+
+            case StreamCompletionKind.LengthNoOutput:
+                throw new InvalidOperationException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_FinishReason_LengthNoOutput",
+                        "输出已达到最大长度限制，未返回译文；可在模型参数中调大或关闭 Max Tokens。"));
+
+            case StreamCompletionKind.AbnormalFinishReason:
+                Context.Logger.LogWarning("Index-Translate terminated with unexpected finish_reason={FinishReason}", finishReason);
+                throw new InvalidOperationException(string.Format(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_FinishReason_Abnormal",
+                        "模型异常中止输出（{0}），译文可能不完整"),
+                    finishReason));
+
+            case StreamCompletionKind.UnclosedThinkNoOutput:
+                throw new InvalidOperationException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_UnclosedThinkNoOutput",
+                        "思考过程未正常结束，未返回译文"));
+
+            default:
+                throw new InvalidOperationException(
+                    GetLocalized(
+                        "STranslate_Plugin_Translate_IndexTranslate_NoTextOutput",
+                        "接口未返回任何文本内容"));
         }
-
-        if (!isValidation &&
-            string.Equals(finishReason, IndexTranslateProtocol.FinishLength, StringComparison.OrdinalIgnoreCase))
-        {
-            Context.Logger.LogWarning("Index-Translate output truncated due to finish_reason=length");
-            var tip = GetLocalized(
-                "STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length",
-                "输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。");
-            sb.Append("\n\n[");
-            sb.Append(tip);
-            sb.Append(']');
-            onTextUpdated?.Invoke(sb.ToString());
-        }
-
-        return sb.ToString();
     }
 
     private string GetLocalized(string key, string fallback)

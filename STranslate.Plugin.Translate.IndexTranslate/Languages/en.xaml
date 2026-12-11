@@ -49,8 +49,14 @@
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support_Description">Visit the official Index-Translate website for model overview and documentation</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_NoTextOutput">The API returned no text content.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_IncompleteStream">The streaming response ended prematurely and the translation may be incomplete. Please retry.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MalformedStream">The streaming response contained malformed data and the translation may be incomplete. Please retry.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_UnclosedThinkNoOutput">Thinking output did not close cleanly and no translation was returned.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length">Output reached the maximum length limit and may be incomplete. Increase or disable Max Tokens in Model Parameters.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_LengthNoOutput">Output reached the maximum length limit before any translation was returned. Increase or disable Max Tokens in Model Parameters.</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter">Output was filtered by the safety policy and no translation was returned.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilterPartial">Output was interrupted by the safety policy and the translation is incomplete.</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Abnormal">The model stopped unexpectedly ({0}) and the translation may be incomplete.</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_412">Request was rejected by server security policy (HTTP 412).</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_429">Rate limit exceeded on the endpoint (HTTP 429). Please retry later.</sys:String>

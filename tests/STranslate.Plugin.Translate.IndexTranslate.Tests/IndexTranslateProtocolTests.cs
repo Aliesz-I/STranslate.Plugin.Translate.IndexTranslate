@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 
@@ -152,30 +153,89 @@ public class IndexTranslateProtocolTests
     }
 
     [Fact]
-    public void ParseStreamLine_HandlesNormalEventsEmptyChoicesErrorsAndMalformedLines()
+    public void ParseStreamLine_HandlesNormalEventsDoneEmptyChoicesErrorsAndMalformedLines()
     {
         var normal = IndexTranslateProtocol.ParseStreamLine(
             "data: {\"choices\":[{\"delta\":{\"content\":\"你好\"},\"finish_reason\":null}]}");
         Assert.Equal("你好", normal.TextDelta);
         Assert.Null(normal.ErrorMessage);
         Assert.Null(normal.FinishReason);
+        Assert.False(normal.IsDone);
+        Assert.False(normal.IsMalformed);
 
         var emptyChoices = IndexTranslateProtocol.ParseStreamLine("data: {\"choices\":[]}");
         Assert.Equal(default, emptyChoices);
 
         var done = IndexTranslateProtocol.ParseStreamLine("data: [DONE]");
-        Assert.Equal(default, done);
+        Assert.True(done.IsDone);
+        Assert.False(done.IsMalformed);
 
         var comment = IndexTranslateProtocol.ParseStreamLine(": keep-alive");
         Assert.Equal(default, comment);
+
+        var idField = IndexTranslateProtocol.ParseStreamLine("id: 42");
+        Assert.Equal(default, idField);
 
         var err = IndexTranslateProtocol.ParseStreamLine("data: {\"error\":{\"message\":\"rate limited\"}}");
         Assert.Equal("rate limited", err.ErrorMessage);
 
         string? badPayload = null;
         var bad = IndexTranslateProtocol.ParseStreamLine("data: {broken json", p => badPayload = p);
-        Assert.Equal(default, bad);
+        Assert.True(bad.IsMalformed);
         Assert.Equal("{broken json", badPayload);
+
+        string? nonJsonPayload = null;
+        var nonJson = IndexTranslateProtocol.ParseStreamLine("data: truncated_chunk", p => nonJsonPayload = p);
+        Assert.True(nonJson.IsMalformed);
+        Assert.Equal("truncated_chunk", nonJsonPayload);
+    }
+
+    [Theory]
+    [InlineData(true, true, "stop", false, nameof(StreamCompletionKind.Success))]
+    [InlineData(true, false, "stop", false, nameof(StreamCompletionKind.Success))]
+    [InlineData(true, true, null, false, nameof(StreamCompletionKind.Success))]
+    [InlineData(true, false, "end_turn", false, nameof(StreamCompletionKind.Success))]
+    [InlineData(true, false, null, false, nameof(StreamCompletionKind.IncompleteStream))]
+    [InlineData(false, false, null, false, nameof(StreamCompletionKind.IncompleteStream))]
+    [InlineData(true, true, "length", false, nameof(StreamCompletionKind.TruncatedLength))]
+    [InlineData(false, true, "length", true, nameof(StreamCompletionKind.LengthNoOutput))]
+    [InlineData(false, true, "content_filter", false, nameof(StreamCompletionKind.ContentFilterEmpty))]
+    [InlineData(true, true, "content_filter", false, nameof(StreamCompletionKind.ContentFilterPartial))]
+    [InlineData(true, false, "content_filter", false, nameof(StreamCompletionKind.ContentFilterPartial))]
+    [InlineData(true, true, "error", false, nameof(StreamCompletionKind.AbnormalFinishReason))]
+    [InlineData(false, true, "stop", true, nameof(StreamCompletionKind.UnclosedThinkNoOutput))]
+    [InlineData(false, true, "stop", false, nameof(StreamCompletionKind.NoTextOutput))]
+    public void EvaluateStreamCompletion_ClassifiesTerminalStatesAccurately(
+        bool hasVisibleText,
+        bool sawDone,
+        string? finishReason,
+        bool hasUnclosedThink,
+        string expectedName)
+    {
+        var expected = Enum.Parse<StreamCompletionKind>(expectedName);
+        var actual = IndexTranslateProtocol.EvaluateStreamCompletion(
+            hasVisibleText,
+            sawDone,
+            finishReason,
+            hasUnclosedThink);
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void IsTransientFailure_RetriesIncompleteStreamAndIoExceptions()
+    {
+        using var cts = new CancellationTokenSource();
+
+        Assert.True(IndexTranslateProtocol.IsTransientFailure(
+            new IndexTranslateIncompleteStreamException("truncated"), cts.Token));
+        Assert.True(IndexTranslateProtocol.IsTransientFailure(
+            new IOException("connection reset"), cts.Token));
+        Assert.False(IndexTranslateProtocol.IsTransientFailure(
+            new InvalidOperationException("content filter"), cts.Token));
+
+        cts.Cancel();
+        Assert.False(IndexTranslateProtocol.IsTransientFailure(
+            new IndexTranslateIncompleteStreamException("truncated"), cts.Token));
     }
 
     [Fact]

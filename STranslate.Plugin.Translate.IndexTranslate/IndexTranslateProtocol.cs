@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -5,11 +6,37 @@ using System.Text.Json.Nodes;
 
 namespace STranslate.Plugin.Translate.IndexTranslate;
 
-internal readonly record struct StreamEvent(string? TextDelta, string? ErrorMessage, string? FinishReason);
+internal readonly record struct StreamEvent(
+    string? TextDelta,
+    string? ErrorMessage,
+    string? FinishReason,
+    bool IsDone = false,
+    bool IsMalformed = false);
+
+internal enum StreamCompletionKind
+{
+    Success,
+    TruncatedLength,
+    IncompleteStream,
+    ContentFilterEmpty,
+    ContentFilterPartial,
+    LengthNoOutput,
+    AbnormalFinishReason,
+    UnclosedThinkNoOutput,
+    NoTextOutput
+}
+
+internal sealed class IndexTranslateIncompleteStreamException : Exception
+{
+    public IndexTranslateIncompleteStreamException(string message) : base(message)
+    {
+    }
+}
 
 internal static class IndexTranslateProtocol
 {
     internal const string ClientUserAgent = "Index-Translate-Client/1.0";
+    internal const string FinishStop = "stop";
     internal const string FinishLength = "length";
     internal const string FinishContentFilter = "content_filter";
 
@@ -270,7 +297,7 @@ internal static class IndexTranslateProtocol
     }
 
     /// <summary>
-    /// 解析 OpenAI 兼容 SSE 行；对空行、注释心跳、空 choices 数组和畸形 JSON 做防御性处理。
+    /// 解析 OpenAI 兼容 SSE 行；显式区分 [DONE] 结束标记与损坏/截断的数据行，避免静默丢块。
     /// </summary>
     internal static StreamEvent ParseStreamLine(string? line, Action<string>? onUnparsable = null)
     {
@@ -278,18 +305,29 @@ internal static class IndexTranslateProtocol
             return default;
 
         var trimmed = line.Trim();
-        if (trimmed.StartsWith(':') || trimmed.StartsWith("event:", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.StartsWith(':') ||
+            trimmed.StartsWith("event:", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("id:", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("retry:", StringComparison.OrdinalIgnoreCase))
+        {
             return default;
+        }
 
         var payload = trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
             ? trimmed["data:".Length..].Trim()
             : trimmed;
 
-        if (payload.Length == 0 || payload.Equals("[DONE]", StringComparison.Ordinal))
+        if (payload.Length == 0)
             return default;
 
+        if (payload.Equals("[DONE]", StringComparison.Ordinal))
+            return new StreamEvent(null, null, null, IsDone: true);
+
         if (!payload.StartsWith('{'))
-            return default;
+        {
+            onUnparsable?.Invoke(payload);
+            return new StreamEvent(null, null, null, IsMalformed: true);
+        }
 
         JsonNode? parsed;
         try
@@ -299,11 +337,14 @@ internal static class IndexTranslateProtocol
         catch
         {
             onUnparsable?.Invoke(payload);
-            return default;
+            return new StreamEvent(null, null, null, IsMalformed: true);
         }
 
-        if (parsed is null)
-            return default;
+        if (parsed is not JsonObject)
+        {
+            onUnparsable?.Invoke(payload);
+            return new StreamEvent(null, null, null, IsMalformed: true);
+        }
 
         if (parsed["error"] is JsonNode errNode)
         {
@@ -330,12 +371,43 @@ internal static class IndexTranslateProtocol
             string.IsNullOrEmpty(finishReason) ? null : finishReason);
     }
 
+    internal static StreamCompletionKind EvaluateStreamCompletion(
+        bool hasVisibleText,
+        bool sawDone,
+        string? finishReason,
+        bool hasUnclosedThink)
+    {
+        var normalizedReason = string.IsNullOrWhiteSpace(finishReason) ? null : finishReason.Trim();
+
+        if (string.Equals(normalizedReason, FinishContentFilter, StringComparison.OrdinalIgnoreCase))
+            return hasVisibleText ? StreamCompletionKind.ContentFilterPartial : StreamCompletionKind.ContentFilterEmpty;
+
+        if (string.Equals(normalizedReason, FinishLength, StringComparison.OrdinalIgnoreCase))
+            return hasVisibleText ? StreamCompletionKind.TruncatedLength : StreamCompletionKind.LengthNoOutput;
+
+        if (normalizedReason is not null && !IsNormalFinishReason(normalizedReason))
+            return StreamCompletionKind.AbnormalFinishReason;
+
+        if (!sawDone && normalizedReason is null)
+            return StreamCompletionKind.IncompleteStream;
+
+        if (!hasVisibleText)
+            return hasUnclosedThink ? StreamCompletionKind.UnclosedThinkNoOutput : StreamCompletionKind.NoTextOutput;
+
+        return StreamCompletionKind.Success;
+    }
+
+    internal static bool IsNormalFinishReason(string finishReason) =>
+        string.Equals(finishReason, FinishStop, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(finishReason, "eos", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(finishReason, "end_turn", StringComparison.OrdinalIgnoreCase);
+
     internal static bool IsTransientFailure(Exception ex, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
             return false;
 
-        if (ex is TaskCanceledException or TimeoutException)
+        if (ex is TaskCanceledException or TimeoutException or IOException or IndexTranslateIncompleteStreamException)
             return true;
 
         if (ex is HttpRequestException httpEx)
@@ -432,27 +504,46 @@ internal static class IndexTranslateProtocol
 }
 
 /// <summary>
-/// 跨 chunk 流式 &lt;think&gt;...&lt;/think&gt; 过滤状态机，支持标签与正文粘连或被分块切断的场景。
+/// 跨 chunk 流式前导 &lt;think&gt;...&lt;/think&gt; 过滤状态机：
+/// 仅在输出正文开始前剥离思考块，一旦正式译文开始输出即原样透传，避免误吞正文中的 &lt;think&gt; 字面量。
 /// </summary>
 internal sealed class ThinkTagFilter
 {
     private const string OpenTag = "<think>";
     private const string CloseTag = "</think>";
 
+    private readonly bool _allowStrayCloseTag;
     private readonly StringBuilder _pending = new();
     private bool _inThink;
     private bool _hasEmittedVisible;
+
+    public ThinkTagFilter(bool allowStrayCloseTag = true)
+    {
+        _allowStrayCloseTag = allowStrayCloseTag;
+    }
+
+    public bool IsInThink => _inThink;
 
     public string Process(string chunk)
     {
         if (string.IsNullOrEmpty(chunk))
             return string.Empty;
 
+        if (_hasEmittedVisible && _pending.Length == 0)
+            return chunk;
+
         _pending.Append(chunk);
         var output = new StringBuilder();
 
         while (_pending.Length > 0)
         {
+            if (_hasEmittedVisible)
+            {
+                output.Append(_pending);
+                _pending.Clear();
+                break;
+            }
+
             var text = _pending.ToString();
             if (_inThink)
             {
@@ -470,29 +561,44 @@ internal sealed class ThinkTagFilter
                     _pending.Remove(0, text.Length - keep);
                 break;
             }
-            else
-            {
-                var openIdx = text.IndexOf(OpenTag, StringComparison.OrdinalIgnoreCase);
-                if (openIdx >= 0)
-                {
-                    if (openIdx > 0)
-                        AppendVisible(output, text[..openIdx]);
-                    _pending.Remove(0, openIdx + OpenTag.Length);
-                    _inThink = true;
-                    continue;
-                }
 
-                // 兼容极少数服务端只输出关闭标签 "</think>"（开标签被模板吃掉）的场景
+            var leadingWs = CountLeadingWhitespace(text);
+            if (leadingWs == text.Length)
+            {
+                _pending.Clear();
+                break;
+            }
+
+            if (leadingWs > 0)
+            {
+                _pending.Remove(0, leadingWs);
+                continue;
+            }
+
+            if (text.StartsWith(OpenTag, StringComparison.OrdinalIgnoreCase))
+            {
+                _pending.Remove(0, OpenTag.Length);
+                _inThink = true;
+                continue;
+            }
+
+            if (OpenTag.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            {
+                // 当前缓冲仍是 "<think>" 的真前缀（如 "<"、"<thi"），等待后续分块确认
+                break;
+            }
+
+            if (_allowStrayCloseTag)
+            {
+                // 兼容极少数开启思考模式时服务端只输出关闭标签 "</think>"（开标签被模板吃掉）的场景
                 var strayCloseIdx = text.IndexOf(CloseTag, StringComparison.OrdinalIgnoreCase);
-                if (!_hasEmittedVisible && strayCloseIdx >= 0)
+                if (strayCloseIdx >= 0)
                 {
                     _pending.Remove(0, strayCloseIdx + CloseTag.Length);
                     continue;
                 }
 
-                var keep = Math.Max(
-                    MatchPartialSuffix(text, OpenTag),
-                    _hasEmittedVisible ? 0 : MatchPartialSuffix(text, CloseTag));
+                var keep = MatchPartialSuffix(text, CloseTag);
                 var emitLen = text.Length - keep;
                 if (emitLen > 0)
                 {
@@ -501,6 +607,10 @@ internal sealed class ThinkTagFilter
                 }
                 break;
             }
+
+            AppendVisible(output, text);
+            _pending.Clear();
+            break;
         }
 
         return output.ToString();
@@ -531,6 +641,14 @@ internal sealed class ThinkTagFilter
         }
 
         output.Append(text);
+    }
+
+    private static int CountLeadingWhitespace(string text)
+    {
+        var count = 0;
+        while (count < text.Length && char.IsWhiteSpace(text[count]))
+            count++;
+        return count;
     }
 
     private static int MatchPartialSuffix(string text, string tag)
