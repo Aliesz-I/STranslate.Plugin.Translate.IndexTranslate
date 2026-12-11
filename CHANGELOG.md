@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+### Fixed
+- Validate SSE stream completion (`data: [DONE]` or a valid `finish_reason`) so premature stream cutoffs no longer return truncated translations as successful; incomplete streams now trigger transient retry and surface a localized error if retries fail.
+- Treat malformed or truncated SSE JSON frames as retryable stream errors instead of silently skipping them, and classify mid-stream `IOException` resets as transient failures.
+- Handle `finish_reason=content_filter` and other unexpected abnormal finish reasons even after partial text has been streamed, and provide a dedicated error when `finish_reason=length` or an unclosed thinking block leaves no visible translation.
+- Restrict `ThinkTagFilter` to leading `<think>...</think>` blocks before visible output begins (and gate stray `</think>` stripping on thinking mode) so literal `<think>` / `</think>` tags in translated content are preserved intact.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
@@ -19,5 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streaming SSE parser with cross-chunk `<think>...</think>` filtering, transient error retry, `finish_reason` handling (`length` / `content_filter`), API key redaction, and green/red validation status feedback.
 - Bilingual UI localization (`zh-cn` and `en`).
 
-[Unreleased]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/releases/tag/v1.0.0

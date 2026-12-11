@@ -3,7 +3,7 @@
   "Name": "Index-Translate",
   "Description": "Multilingual translation plugin powered by Bilibili's open-source Index-Translate models (free keyless public API & self-hosted support).",
   "Author": "Aliesz-I",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "Website": "https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate",
   "ExecuteFileName": "STranslate.Plugin.Translate.IndexTranslate.dll",
   "IconPath": "icon.png"
