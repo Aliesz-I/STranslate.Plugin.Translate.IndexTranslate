@@ -49,8 +49,14 @@
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Support_Description">查看 Index-Translate 官方网站、模型介绍与使用文档</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_NoTextOutput">接口未返回任何文本内容</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_IncompleteStream">流式响应提前中断，译文可能不完整，请重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_MalformedStream">流式响应数据损坏，译文可能不完整，请重试</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_UnclosedThinkNoOutput">思考过程未正常结束，未返回译文</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length">输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_LengthNoOutput">输出已达到最大长度限制，未返回译文；可在模型参数中调大或关闭 Max Tokens。</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilter">输出内容触发安全过滤，未返回译文</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_ContentFilterPartial">输出内容触发安全过滤，译文已中断且不完整</sys:String>
+    <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_FinishReason_Abnormal">模型异常中止输出（{0}），译文可能不完整</sys:String>
 
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_412">请求被服务端安全策略拦截（HTTP 412）</sys:String>
     <sys:String x:Key="STranslate_Plugin_Translate_IndexTranslate_Error_429">请求过于频繁或公共接口限流（HTTP 429），请稍后重试</sys:String>
