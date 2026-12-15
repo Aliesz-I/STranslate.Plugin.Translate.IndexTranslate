@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-15
+
+### 修复 / Fixed
+- 分离长度截断警告与译文输出：触发 `finish_reason=length` 时不再将 `[输出已达到最大长度限制...]` 拼接到译文正文末尾，改为通过 STranslate 内置 `Snackbar` 弹出警告提示，避免污染复制、回译与语音朗读内容。
+- 补充 `Main.TranslateAsync` 端到端单元测试，覆盖长度截断警告分离与流提前中断自动重试链路。
+
+---
+
+- Separate length-truncation warnings from translated text: when `finish_reason=length` occurs, display the warning via STranslate's built-in `Snackbar` instead of appending `[...]` to `result.Text`, preventing warning text from polluting copy, back-translation, and TTS output.
+- Add end-to-end `Main.TranslateAsync` unit tests covering clean output on length truncation and automatic retry on premature stream cutoffs.
+
 ## [1.0.1] - 2026-12-11
 
 ### 修复 / Fixed
@@ -45,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streaming SSE parser with cross-chunk `<think>...</think>` filtering, transient error retry, `finish_reason` handling (`length` / `content_filter`), API key redaction, and green/red validation status feedback.
 - Bilingual UI localization (`zh-cn` and `en`).
 
-[Unreleased]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Aliesz-I/STranslate.Plugin.Translate.IndexTranslate/releases/tag/v1.0.0
