@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Translate.IndexTranslate.View;
 using STranslate.Plugin.Translate.IndexTranslate.ViewModel;
 using System.Text;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace STranslate.Plugin.Translate.IndexTranslate;
@@ -283,13 +284,9 @@ public class Main : LlmTranslatePluginBase
                 if (!isValidation)
                 {
                     Context.Logger.LogWarning("Index-Translate output truncated due to finish_reason=length");
-                    var tip = GetLocalized(
+                    ShowWarningSafe(GetLocalized(
                         "STranslate_Plugin_Translate_IndexTranslate_FinishReason_Length",
-                        "输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。");
-                    sb.Append("\n\n[");
-                    sb.Append(tip);
-                    sb.Append(']');
-                    onTextUpdated?.Invoke(sb.ToString());
+                        "输出已达到最大长度限制，译文可能不完整；可在模型参数中调大或关闭 Max Tokens。"));
                 }
                 return sb.ToString();
 
@@ -341,9 +338,60 @@ public class Main : LlmTranslatePluginBase
         }
     }
 
+    private void ShowWarningSafe(string message)
+    {
+        const int warningDurationMs = 4500;
+
+        try
+        {
+            var snackbar = Context.Snackbar;
+            if (snackbar is null)
+                return;
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+            {
+                _ = dispatcher.BeginInvoke(() =>
+                {
+                    try
+                    {
+                        snackbar.ShowWarning(message, warningDurationMs);
+                    }
+                    catch (Exception ex)
+                    {
+                        Context.Logger.LogDebug(ex, "Failed to display Index-Translate truncation warning snackbar");
+                    }
+                });
+                return;
+            }
+
+            snackbar.ShowWarning(message, warningDurationMs);
+        }
+        catch (Exception ex)
+        {
+            Context.Logger.LogDebug(ex, "Failed to display Index-Translate truncation warning snackbar");
+        }
+    }
+
     private string GetLocalized(string key, string fallback)
     {
         var value = Context.GetTranslation(key);
-        return string.IsNullOrWhiteSpace(value) || value == key ? fallback : value;
+        if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, key, StringComparison.Ordinal))
+            return value;
+
+        try
+        {
+            if (Application.Current?.TryFindResource(key) is string resource &&
+                !string.IsNullOrWhiteSpace(resource))
+            {
+                return resource;
+            }
+        }
+        catch
+        {
+            // Ignore resource lookup errors outside WPF UI context
+        }
+
+        return fallback;
     }
 }
